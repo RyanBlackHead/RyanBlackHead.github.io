@@ -76,7 +76,7 @@ window.addEventListener('pageshow',()=>{requestWakeLock();});
 document.addEventListener('fullscreenchange',()=>{if(document.fullscreenElement)setStatus('전체화면 모드가 활성화되었습니다.');});
 requestWakeLock();
 async function loadWeather(){let city=localStorage.getItem('weatherCity')||'Guri';try{let g=await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(city)+'&count=1&language=ko&format=json').then(r=>r.json());if(!g.results?.length)throw Error();let p=g.results[0];let w=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current=temperature_2m,weather_code&timezone=Asia%2FSeoul`).then(r=>r.json());let code=w.current.weather_code;$('temperature').textContent=Math.round(w.current.temperature_2m)+'°';$('weatherIcon').textContent=code===0?'☀':code<3?'☁':code<70?'☂':'❄';$('weatherPlace').textContent=p.name;}catch(e){$('weatherPlace').textContent='날씨를 불러오지 못했습니다.';}}loadWeather();setInterval(loadWeather,1800000);
-// Gestures: vertical swipes switch Clock/Calendar; horizontal swipes inside the month grid change months.
+// Gestures: vertical swipes cycle the Clock/Calendar stack; horizontal swipes inside the month grid change months.
 let swipeStart=null;
 function beginSwipe(x,y,target){
   if(target?.closest?.('.menu-wrap,.fab,.modal,.day-panel,.topbar')){swipeStart=null;return;}
@@ -90,8 +90,9 @@ function finishSwipe(x,y){
   const vertical=Math.abs(dy)>55&&Math.abs(dy)>Math.abs(dx)*1.2;
   const onCalendar=$('app').classList.contains('calendar');
   if(vertical){
-    if(dy<0&&!onCalendar)switchPage(true);       // swipe up: Clock -> Calendar
-    else if(dy>0&&onCalendar)switchPage(false); // swipe down: Calendar -> Clock
+    // Looping two-page stack: every vertical swipe advances to the other page.
+    // Repeating the same direction keeps cycling Clock <-> Calendar.
+    switchPage(!onCalendar);
     return;
   }
   if(horizontal&&fromMonth&&onCalendar)navigateMonth(dx<0?1:-1);
